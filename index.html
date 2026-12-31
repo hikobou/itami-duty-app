@@ -1670,6 +1670,12 @@ function formatDateKey(date) {
 }
 
   
+function isSpecialNewYear(date) {
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  return m === 1 && d >= 1 && d <= 3;
+}
+
 function isCalendarHoliday(date) {
   const day = date.getDay();
   const dateKey = formatDateKey(date);
@@ -1706,7 +1712,7 @@ let kobanIndex = BASE_KAMIMURA_KOBAN_INDEX + diffDays + staffOffset;
   if (duty === "週") display = "週休日";
   else if (duty === "公") display = "公休日";
   else if (duty === "指定休") display = "指定休";
-  else display = `${isCalendarHoliday(date) ? "休日" : "平日"}${duty}勤`;
+  else display = `${isSpecialNewYear(date) ? "特別" : isCalendarHoliday(date) ? "休日" : "平日"}${duty}勤`;
 
   return {
     name,
