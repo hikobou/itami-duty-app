@@ -1741,11 +1741,12 @@ function normalizeVehicleData(data) {
 
 function normalizeModeMapData(data) {
   if (!data || typeof data !== 'object') {
-    return { weekday: {}, holiday: {} };
+    return { weekday: {}, holiday: {}, special: {} };
   }
   return {
     weekday: data.weekday && typeof data.weekday === 'object' ? data.weekday : {},
-    holiday: data.holiday && typeof data.holiday === 'object' ? data.holiday : {}
+    holiday: data.holiday && typeof data.holiday === 'object' ? data.holiday : {},
+    special: data.special && typeof data.special === 'object' ? data.special : {}
   };
 }
 
@@ -3196,7 +3197,7 @@ html += `
     </div>
       
 
-        ${mode === 'special' ? '<div class="info-card"><div class="info-card-title">年始特別ダイヤ（1月1日〜3日）</div><div class="info-empty">枠時刻のみ登録しています。便詳細・車両割付・疲労度データはありません。</div></div>' : renderNearArrivalPanel(dutyNo, dutyDetail)}
+        ${mode === 'special' ? '<div class="info-card"><div class="info-card-title">年始特別ダイヤ（1月1日〜3日）</div><div class="info-empty">枠時刻を登録しています。便詳細は登録済みの勤番のみ表示します。車両割付・疲労度データはありません。</div></div>' : renderNearArrivalPanel(dutyNo, dutyDetail)}
 
         <div class="info-card">
           <div class="info-card-title">運行詳細（前半）</div>
