@@ -124,6 +124,11 @@ body{
   background:#f472b6;
 }
 
+#specialBtn.active{
+  background:#d97706;
+  color:#fff;
+}
+
 .search-box{
   display:flex;
   gap:10px;
@@ -1073,6 +1078,7 @@ img, iframe { max-width:100%; }
       <div class="mode-toggle">
         <button id="weekdayBtn" class="active" type="button">平日</button>
         <button id="holidayBtn" type="button">休日</button>
+        <button id="specialBtn" type="button">特別</button>
       </div>
 
       <div class="search-box">
@@ -1455,6 +1461,7 @@ let mode = 'weekday';
 
 const weekdayBtn = document.getElementById('weekdayBtn');
 const holidayBtn = document.getElementById('holidayBtn');
+const specialBtn = document.getElementById('specialBtn');
 const searchInput = document.getElementById('searchInput');
 const searchBtn = document.getElementById('searchBtn');
 const clearBtn = document.getElementById('clearBtn');
@@ -1470,7 +1477,7 @@ let vehicleDb = {};
 let slopeStopsDb = {};
 let dutyVehicleDb = { weekday: {}, holiday: {} };
 let dutyHardnessDb = { weekday: {}, holiday: {} };
-let datasets = { weekday: {}, holiday: {} };
+let datasets = { weekday: {}, holiday: {}, special: {} };
 
 let weekdayLoaded = false;
 let vehicleLoaded = false;
@@ -1483,6 +1490,7 @@ let dutyDetailLoaded = false;
 const DATA_FILES = {
   weekday: './data/weekday.json',
   holiday: './data/holiday.json',
+  special: './data/special.json',
   vehicle: './data/vehicle.json',
   slopeStops: './data/slope_stops.json',
   dutyVehicle: './data/dutyVehicle.json',
@@ -1813,9 +1821,9 @@ async function loadExternalData() {
   dutyHardnessLoaded = false;
 
   // 平日・休日を個別に読み込む。一方の失敗でも他方を消さない。
-  datasets = { weekday: {}, holiday: {} };
+  datasets = { weekday: {}, holiday: {}, special: {} };
   const dutyDbErrors = [];
-  for (const day of ['weekday', 'holiday']) {
+  for (const day of ['weekday', 'holiday', 'special']) {
     try {
       const raw = await fetchJson(DATA_FILES[day]);
       const parsed = normalizeDutyData(raw);
@@ -1823,7 +1831,7 @@ async function loadExternalData() {
       datasets[day] = parsed;
     } catch (e) {
       console.error(`${day}勤務DB読込失敗`, e);
-      dutyDbErrors.push(day === 'weekday' ? '平日' : '休日');
+      dutyDbErrors.push(day === 'weekday' ? '平日' : day === 'holiday' ? '休日' : '特別');
     }
   }
   weekdayLoaded = dutyDbErrors.length === 0;
@@ -2107,6 +2115,23 @@ function calcSummary(duty) {
   };
 }
 
+function setMode(nextMode, label) {
+  cancelDutyAutoSearch();
+  mode = nextMode;
+  weekdayBtn.classList.toggle('active', mode === 'weekday');
+  holidayBtn.classList.toggle('active', mode === 'holiday');
+  specialBtn.classList.toggle('active', mode === 'special');
+  modeLabel.textContent = label;
+  if (searchInput.value.trim()) {
+    runSearch();
+  }
+}
+
+weekdayBtn.onclick = () => { setMode('weekday', 'WEEKDAY'); };
+holidayBtn.onclick = () => { setMode('holiday', 'HOLIDAY'); };
+specialBtn.onclick = () => { setMode('special', 'SPECIAL'); };
+
+/* 旧ハンドラ（setModeに統合済み）
 weekdayBtn.onclick = () => {
   cancelDutyAutoSearch();
   mode = 'weekday';
@@ -2130,6 +2155,7 @@ holidayBtn.onclick = () => {
     runSearch();
   }
 };
+*/
 
 // 入力後の短い待機で自動検索。連続入力中は古い検索を実行しない。
 let dutyAutoSearchTimer = null;
@@ -2879,7 +2905,7 @@ function buildAutoTickerMessage(dutyNo, mode) {
   const myDetail = allDetails?.[dutyNo];
 
   if (!myDetail) {
-    return `【${mode === 'holiday' ? '休日' : '平日'}】現在、近接系統はありません`;
+    return `【${mode === 'holiday' ? '休日' : mode === 'special' ? '特別' : '平日'}】現在、近接系統はありません`;
   }
 
   const myTrips = [...(myDetail.前半 || []), ...(myDetail.後半 || [])]
@@ -2957,7 +2983,7 @@ if (timeUntilStart > 20 || timeUntilStart < -5) return;
 }
 });
   if (!alerts.length) {
-    return `【${mode === 'holiday' ? '休日' : '平日'}】本日も安全運行でお願いします`;
+    return `【${mode === 'holiday' ? '休日' : mode === 'special' ? '特別' : '平日'}】本日も安全運行でお願いします`;
   }
 
   return alerts.slice(0, 1).join('<br><br>');
@@ -3094,13 +3120,15 @@ let html = `
   ${
     mode === 'holiday'
       ? `休日${dutyNo}勤`
-      : (dutyNo.includes('-') ? dutyNo : `${dutyNo}勤`)
+      : mode === 'special'
+        ? `特別${dutyNo}勤`
+        : (dutyNo.includes('-') ? dutyNo : `${dutyNo}勤`)
   }
 </h3>
         <div class="badges">
           ${isMid ? '<span class="badge-mid">中休</span>' : ''}
           <span class="badge-mode ${mode === 'holiday' ? 'holiday' : ''}">
-  ${mode === 'weekday' ? '平日' : '休日'}
+  ${mode === 'weekday' ? '平日' : mode === 'holiday' ? '休日' : '特別'}
 </span>
           ${fatigueInfo.疲労度 !== '―' ? `<span class="badge-fatigue ${fatigueClass}">疲労度 ${fatigueInfo.疲労度}</span>` : ''}
           ${fatigueInfo.障害者対応 !== '―' ? `<span class="badge-access">障害者対応 ${fatigueInfo.障害者対応}</span>` : ''}
@@ -3162,7 +3190,7 @@ html += `
     </div>
       
 
-        ${renderNearArrivalPanel(dutyNo, dutyDetail)}
+        ${mode === 'special' ? '<div class="info-card"><div class="info-card-title">年始特別ダイヤ（1月1日〜3日）</div><div class="info-empty">枠時刻のみ登録しています。便詳細・車両割付・疲労度データはありません。</div></div>' : renderNearArrivalPanel(dutyNo, dutyDetail)}
 
         <div class="info-card">
           <div class="info-card-title">運行詳細（前半）</div>
@@ -3290,7 +3318,7 @@ try {
   stopTicker();
   return;
 }
-  resultStatus.textContent = `${mode === 'weekday' ? '平日' : '休日'} ${dutyKey.includes('-') ? dutyKey : dutyKey + '勤'} を表示中`;
+  resultStatus.textContent = `${mode === 'weekday' ? '平日' : mode === 'holiday' ? '休日' : '特別'} ${dutyKey.includes('-') ? dutyKey : dutyKey + '勤'} を表示中`;
 
   startTicker(duty);
 }
