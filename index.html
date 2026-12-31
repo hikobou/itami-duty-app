@@ -3230,7 +3230,7 @@ html += `
            <label style="font-size:12px">のりば番号（分かる場合）<select id="busTimetablePlatform" aria-label="のりば番号"><option value="1">1番</option><option value="2">2番</option><option value="3">3番</option><option value="4">4番</option><option value="5">5番</option><option value="6">6番</option><option value="7">7番</option><option value="8">8番</option><option value="9">9番</option><option value="10">10番</option></select></label>
            <button class="bus-timetable-submit" id="busTimetableOpen" type="button">選んだ停留所の時刻表を表示</button>
            <button class="bus-timetable-submit" id="busTimetableOfficialSearch" type="button" style="background:#295b49;border:1px solid #7eac97">公式サイトで全停留所・のりばを探す</button>
-           <div class="bus-timetable-msg" id="busTimetableMessage">停留所を選ぶと、この欄に公式時刻表を表示します。</div>
+           <div class="bus-timetable-msg" id="busTimetableMessage">停留所を選ぶと、公式時刻表を別画面で開きます。</div>
            <div class="bus-timetable-viewer" id="busTimetableViewer" hidden>
              <div class="bus-timetable-stage" id="busTimetableStage"><iframe class="bus-timetable-frame" id="busTimetableFrame" title="公式バス時刻表" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
              <a class="bus-timetable-external" id="busTimetableExternal" target="_blank" rel="noopener noreferrer">画面内で表示されない場合は公式サイトで確認</a>
@@ -3809,13 +3809,12 @@ document.addEventListener('click',function(event){
  const query={stop:name,no};
  if(cha)query.cha=cha;
  const url=TIMETABLE_OFFICIAL_SEARCH+'?'+new URLSearchParams(query).toString();
- if(frame)frame.src=knownPlatform?url:TIMETABLE_OFFICIAL_SEARCH;
+ window.open(knownPlatform?url:TIMETABLE_OFFICIAL_SEARCH,'_blank','noopener');
  if(external){external.href=knownPlatform?url:TIMETABLE_OFFICIAL_SEARCH;external.textContent=knownPlatform?'この時刻表を公式サイトで開く':'公式時刻表検索を開く';}
- if(viewer)viewer.hidden=false;
- requestAnimationFrame(fitBusTimetableFrame);
+ if(viewer)viewer.hidden=true;
  if(msg)msg.textContent=knownPlatform
-  ? `${name}${no}番のりばの現行公式時刻表を表示します。`
-  : `${name}は直接リンク未登録のため公式検索画面を表示します。`;
+  ? `${name}${no}番のりばの現行公式時刻表を公式サイトで開きます。`
+  : `${name}は直接リンク未登録のため公式検索画面を開きます。`;
 });
 document.addEventListener('click',event=>{
  if(!event.target.closest('#busTimetableOfficialSearch'))return;
@@ -3823,11 +3822,10 @@ document.addEventListener('click',event=>{
  const frame=document.getElementById('busTimetableFrame');
  const external=document.getElementById('busTimetableExternal');
  const msg=document.getElementById('busTimetableMessage');
- if(frame)frame.src=TIMETABLE_OFFICIAL_SEARCH;
+ window.open(TIMETABLE_OFFICIAL_SEARCH,'_blank','noopener');
  if(external){external.href=TIMETABLE_OFFICIAL_SEARCH;external.textContent='公式サイトの全停留所検索を別画面で開く';}
- if(viewer)viewer.hidden=false;
- if(msg)msg.textContent='公式サイトの停留所検索画面です。停留所を選び、正しいのりばを確認してください。';
- requestAnimationFrame(fitBusTimetableFrame);
+ if(viewer)viewer.hidden=true;
+ if(msg)msg.textContent='公式サイトの停留所検索画面を開きます。停留所を選び、正しいのりばを確認してください。';
 });
 document.addEventListener('input',event=>{if(event.target?.id==='busTimetableStop')updateTimetablePlatforms();});
 // 外部公式ページはDOMを変更できないため、iframe全体を縮小して表示枠に合わせる。
